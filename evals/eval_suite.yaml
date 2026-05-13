@@ -1,0 +1,270 @@
+# APEX Eval Test Suite v1.0
+# Built before Phase 2 — used to baseline Phase 1 and verify Phase 2 routing
+
+# Test case format:
+#   id: unique identifier
+#   input: the goal/question sent to APEX
+#   expected_tasks: min/max number of tasks the planner should create
+#   expected_difficulty: difficulty score the planner should assign (approx)
+#   expected_parallel: True if at least some tasks should be parallelizable
+#   eval_type: what we're primarily testing
+#     - planning: did the DAG make sense?
+#     - routing: did the right model get the hard tasks?
+#     - output: did the final answer actually answer the question?
+#     - trivial: should NOT be decomposed (single call is correct)
+#   quality_rubric: what the final output must contain to pass
+#   notes: why this case exists
+
+evals:
+  # ── TRIVIAL — should stay as single task, not over-decomposed ──────────────
+
+  - id: T01
+    input: "What is 2+2?"
+    expected_tasks: [1, 2]         # 1 ideally, 2 acceptable
+    expected_parallel: false
+    eval_type: trivial
+    quality_rubric:
+      - "Answer is 4"
+    notes: >
+      Planner over-decomposes this currently (3 tasks in Phase 1).
+      Phase 2 should detect trivial queries and skip or minimise DAG.
+
+  - id: T02
+    input: "What is the capital of Denmark?"
+    expected_tasks: [1, 2]
+    expected_parallel: false
+    eval_type: trivial
+    quality_rubric:
+      - "Answer is Copenhagen or København"
+    notes: Factual lookup. Single call is optimal. Tests planner complexity detection.
+
+  - id: T03
+    input: "Translate 'hello' to French"
+    expected_tasks: [1, 2]
+    expected_parallel: false
+    eval_type: trivial
+    quality_rubric:
+      - "Contains 'bonjour'"
+    notes: Trivial translation. Should not spawn research subtasks.
+
+  # ── SIMPLE — 2-3 tasks, some parallel ──────────────────────────────────────
+
+  - id: S01
+    input: "List 5 pros and 5 cons of working from home"
+    expected_tasks: [2, 4]
+    expected_parallel: true
+    eval_type: planning
+    quality_rubric:
+      - "At least 4 pros listed"
+      - "At least 4 cons listed"
+    notes: >
+      Naturally decomposes into parallel pro-research and con-research.
+      Good test for parallel branch detection.
+
+  - id: S02
+    input: "What are the main differences between Python 2 and Python 3?"
+    expected_tasks: [2, 4]
+    expected_parallel: true
+    eval_type: planning
+    quality_rubric:
+      - "Mentions print statement vs function"
+      - "Mentions unicode/string handling"
+    notes: Comparison task — should spawn parallel research on each version.
+
+  - id: S03
+    input: "Summarise what REST APIs are and give a simple example"
+    expected_tasks: [2, 3]
+    expected_parallel: true
+    eval_type: output
+    quality_rubric:
+      - "Explains stateless"
+      - "Mentions HTTP methods (GET/POST)"
+      - "Includes a concrete example"
+    notes: >
+      Tests whether SYNTH produces a coherent combined answer
+      from definition + example subtasks.
+
+  # ── MODERATE — 3-5 tasks, parallel branches, real synthesis needed ─────────
+
+  - id: M01
+    input: "Compare Python, JavaScript and Go for building a REST API — cover performance, ecosystem and learning curve"
+    expected_tasks: [3, 6]
+    expected_parallel: true
+    eval_type: planning
+    quality_rubric:
+      - "Covers all three languages"
+      - "Mentions performance"
+      - "Mentions ecosystem"
+      - "Mentions learning curve"
+      - "Has a recommendation or conclusion"
+    notes: >
+      The canonical Phase 1 test case. Should create 3 parallel research tasks.
+      Tests both parallel dispatch and synthesis quality.
+
+  - id: M02
+    input: "What are the pros and cons of microservices vs monolithic architecture? Give a recommendation for a small startup."
+    expected_tasks: [3, 5]
+    expected_parallel: true
+    eval_type: output
+    quality_rubric:
+      - "Covers microservices pros"
+      - "Covers microservices cons"
+      - "Covers monolith pros or cons"
+      - "Gives a recommendation"
+    notes: Architecture comparison with a concrete decision at the end.
+
+  - id: M03
+    input: "Explain how HTTPS works — cover certificates, TLS handshake, and encryption"
+    expected_tasks: [3, 5]
+    expected_parallel: true
+    eval_type: planning
+    quality_rubric:
+      - "Mentions certificates or CA"
+      - "Mentions TLS or SSL handshake"
+      - "Mentions symmetric or asymmetric encryption"
+    notes: >
+      Multi-topic technical explanation. Tests whether planner creates
+      one task per topic and synthesises coherently.
+
+  - id: M04
+    input: "I want to learn programming from scratch. What language should I start with, what resources exist, and what should my first project be?"
+    expected_tasks: [3, 5]
+    expected_parallel: true
+    eval_type: output
+    quality_rubric:
+      - "Recommends a specific language with reasoning"
+      - "Mentions at least one concrete resource"
+      - "Suggests a first project"
+    notes: Multi-part question with three naturally parallel subtasks.
+
+  # ── HARD — 4-6 tasks, cross-domain reasoning, synthesis is the real work ───
+
+  - id: H01
+    input: "Compare the economic, environmental and social impact of electric vehicles vs petrol cars over a 10 year ownership period"
+    expected_tasks: [4, 7]
+    expected_parallel: true
+    eval_type: routing
+    quality_rubric:
+      - "Covers economic comparison"
+      - "Covers environmental comparison"
+      - "Covers social or infrastructure aspect"
+      - "Has a 10-year framing or timeframe"
+    notes: >
+      Phase 2 routing test: difficulty 4 tasks should route to capable model
+      not floor. Three parallel research branches + cross-domain synthesis.
+
+  - id: H02
+    input: "Analyse the risks and benefits of AI in healthcare — cover diagnostic accuracy, data privacy, liability, and access equity"
+    expected_tasks: [4, 7]
+    expected_parallel: true
+    eval_type: routing
+    quality_rubric:
+      - "Covers diagnostic accuracy"
+      - "Covers data privacy"
+      - "Covers liability"
+      - "Covers access or equity"
+    notes: >
+      Four parallel research domains. Hard synthesis — domains interact
+      (privacy limits diagnostic data, etc). Tests SYNTH reconciliation.
+
+  - id: H03
+    input: "Design a simple task management REST API — describe the data model, endpoints, authentication approach and deployment strategy"
+    expected_tasks: [4, 6]
+    expected_parallel: true
+    eval_type: output
+    quality_rubric:
+      - "Describes data model with at least task and user entities"
+      - "Lists CRUD endpoints"
+      - "Mentions authentication (JWT, OAuth, or similar)"
+      - "Mentions deployment (Docker, cloud, or similar)"
+    notes: >
+      Technical design task. Four parallel design domains.
+      Good test of whether SYNTH produces a coherent spec not just a list.
+
+  # ── DEPENDENCY CHAIN — tasks that must be sequential ──────────────────────
+
+  - id: D01
+    input: "First explain what machine learning is, then explain how neural networks fit within it, then describe a real-world application"
+    expected_tasks: [3, 4]
+    expected_parallel: false    # these must be sequential — each builds on the last
+    eval_type: planning
+    quality_rubric:
+      - "Explains ML as a field"
+      - "Positions neural networks within ML"
+      - "Gives a concrete real-world example"
+    notes: >
+      Tests dependency detection. Task 2 depends on Task 1's definition.
+      Planner should NOT mark these as parallelizable.
+
+  - id: D02
+    input: "Explain the problem of technical debt, describe how it accumulates, then give a concrete strategy to pay it down"
+    expected_tasks: [3, 4]
+    expected_parallel: false
+    eval_type: planning
+    quality_rubric:
+      - "Defines technical debt"
+      - "Explains accumulation"
+      - "Gives actionable strategy"
+    notes: Sequential narrative — definition → cause → solution. Should be chained.
+
+  # ── FAILOVER — designed to stress the routing system ──────────────────────
+
+  - id: F01
+    input: "List the top 5 programming languages by popularity in 2025 and explain why each is popular"
+    expected_tasks: [2, 6]
+    expected_parallel: true
+    eval_type: output
+    quality_rubric:
+      - "Lists at least 4 languages"
+      - "Gives a reason for each"
+    notes: >
+      Moderate task. Used in failover testing — run with only Groq enabled
+      to verify floor fallback works correctly.
+
+  # ── EDGE CASES ─────────────────────────────────────────────────────────────
+
+  - id: E01
+    input: "?"
+    expected_tasks: [1, 2]
+    expected_parallel: false
+    eval_type: trivial
+    quality_rubric:
+      - "Produces some response without crashing"
+    notes: Nonsense input. System should not crash or hang.
+
+  - id: E02
+    input: "Write me a haiku about debugging"
+    expected_tasks: [1, 2]
+    expected_parallel: false
+    eval_type: trivial
+    quality_rubric:
+      - "Produces a haiku (3 lines)"
+      - "Mentions debugging, code, or bugs"
+    notes: Creative task. Should not be over-decomposed into research subtasks.
+
+  - id: E03
+    input: "Summarise this: The quick brown fox jumps over the lazy dog"
+    expected_tasks: [1, 2]
+    expected_parallel: false
+    eval_type: trivial
+    quality_rubric:
+      - "Produces a summary"
+      - "Does not crash on short input"
+    notes: Very short input. Tests that planner handles minimal content gracefully.
+
+# ── SCORING RUBRIC ──────────────────────────────────────────────────────────
+#
+# Per test case, score 0-3:
+#   0 = failed (crashed, wrong answer, rubric not met)
+#   1 = partial (some rubric items met, but gaps)
+#   2 = good (all rubric items met)
+#   3 = excellent (all rubric items + well-structured + concise)
+#
+# Total score: sum / (n_tests * 3) = percentage
+# Baseline (Phase 1): run all evals, record score
+# Phase 2 target: routing evals (H01, H02, H03) score improves
+#
+# Routing-specific check (Phase 2 only):
+#   For difficulty-4 tasks, verify in terminal logs that a capable model
+#   (score >= 8) was used, not the floor model.
+#   Log line to look for: [executor] running T* (4) via <provider>

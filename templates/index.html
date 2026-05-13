@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>APEX Orchestrator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:system-ui,sans-serif;font-size:14px;color:#1a1a1a;background:#f5f5f3;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{flex:0 0 48px;background:#fff;border-bottom:0.5px solid rgba(0,0,0,0.12);display:flex;align-items:center;padding:0 1.25rem;gap:1rem}
+.logo{font-size:15px;font-weight:500;letter-spacing:0.03em}
+.logo span{color:#7F77DD}
+.status{margin-left:auto;font-size:12px;color:#666;display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot.on{background:#1D9E75}.dot.off{background:#ccc}
+.layout{display:flex;flex:1;overflow:hidden}
+.sidebar{width:200px;flex-shrink:0;background:#fff;border-right:0.5px solid rgba(0,0,0,0.12);display:flex;flex-direction:column;padding:1rem 0}
+.nav-section{padding:1rem 1.25rem 0.4rem;font-size:11px;font-weight:500;color:#aaa;text-transform:uppercase;letter-spacing:0.07em}
+.nav-item{padding:8px 1.25rem;font-size:13px;color:#666;cursor:pointer;border-left:2px solid transparent}
+.nav-item:hover{background:#f5f5f3;color:#1a1a1a}
+.nav-item.active{color:#534AB7;border-left-color:#534AB7;background:#f5f5f3}
+.main{flex:1;padding:1.5rem;overflow-y:auto;display:flex;flex-direction:column;gap:1.25rem}
+.panel{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:12px;padding:1.25rem}
+.panel-title{font-size:13px;font-weight:500;margin-bottom:1rem;color:#666}
+.hidden{display:none!important}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem}
+.metric{background:#f5f5f3;border-radius:8px;padding:.9rem 1rem}
+.metric-label{font-size:12px;color:#666;margin-bottom:4px}
+.metric-value{font-size:22px;font-weight:500}
+.ok{color:#0F6E56}.warn{color:#BA7517}.err{color:#A32D2D}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11px;color:#aaa;font-weight:500;text-align:left;padding:0 12px 8px 0;border-bottom:0.5px solid rgba(0,0,0,0.1)}
+td{padding:9px 12px 9px 0;border-bottom:0.5px solid rgba(0,0,0,0.07);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.icon{width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;vertical-align:middle;flex-shrink:0}
+.pill{display:inline-flex;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.pill.floor{background:#E1F5EE;color:#0F6E56}
+.pill.premium{background:#EEEDFE;color:#534AB7}
+.pill.mid{background:#E6F1FB;color:#185FA5}
+.pill.free{background:#f0f0ee;color:#5F5E5A}
+.avail{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.avail.on{background:#1D9E75}.avail.off{background:#ccc}
+.key-wrap{display:flex;gap:6px;align-items:center}
+.key-input{flex:1;font-size:12px;padding:4px 8px;border:0.5px solid rgba(0,0,0,0.15);border-radius:6px;background:#f5f5f3;font-family:monospace}
+.key-input:focus{outline:none;border-color:#7F77DD}
+.save-btn{padding:4px 10px;font-size:12px;background:#534AB7;color:#fff;border:none;border-radius:6px;cursor:pointer;white-space:nowrap}
+.save-btn:hover{background:#3C3489}
+.toggle{cursor:pointer;font-size:12px;color:#aaa;user-select:none}
+.toggle.on{color:#0F6E56}
+textarea{width:100%;min-height:100px;padding:10px;font-size:13px;line-height:1.6;border:0.5px solid rgba(0,0,0,0.15);border-radius:8px;background:#f5f5f3;font-family:system-ui;resize:vertical}
+textarea:focus{outline:none;border-color:#7F77DD}
+.controls{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.controls label{font-size:12px;color:#666}
+select{font-size:12px;padding:5px 8px;border:0.5px solid rgba(0,0,0,0.15);border-radius:8px;background:#f5f5f3}
+.run-btn{margin-left:auto;padding:7px 20px;background:#534AB7;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer}
+.run-btn:hover{background:#3C3489}
+.run-btn:disabled{background:#ccc;cursor:not-allowed}
+.outbox{background:#f5f5f3;border-radius:8px;padding:1rem;font-size:13px;line-height:1.7;min-height:80px;color:#444;font-family:monospace;white-space:pre-wrap;word-break:break-word}
+.trunc{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spill{display:inline-flex;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.spill.done{background:#E1F5EE;color:#0F6E56}
+.spill.error{background:#FCEBEB;color:#A32D2D}
+.spill.running{background:#E6F1FB;color:#185FA5}
+.notice{font-size:12px;color:#aaa;margin-top:0.75rem}
+.toggle-switch{display:inline-flex;align-items:center;cursor:pointer;user-select:none}
+.toggle-switch input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{position:relative;width:32px;height:18px;background:#ccc;border-radius:9px;transition:background 0.2s;flex-shrink:0}
+.toggle-track::after{content:'';position:absolute;top:3px;left:3px;width:12px;height:12px;background:#fff;border-radius:50%;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.25)}
+.toggle-switch input:checked+.toggle-track{background:#1D9E75}
+.toggle-switch input:checked+.toggle-track::after{transform:translateX(14px)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">APEX <span>orchestrator</span></div>
+  <div class="status"><div class="dot on" id="status-dot"></div><span id="status-text">loading...</span></div>
+</div>
+<div class="layout">
+  <div class="sidebar">
+    <div class="nav-section">workspace</div>
+    <div class="nav-item active" onclick="show('dashboard',this)">Dashboard</div>
+    <div class="nav-item" onclick="show('job',this)">New job</div>
+    <div class="nav-section">config</div>
+    <div class="nav-item" onclick="show('keys',this)">API keys</div>
+    <div class="nav-section">history</div>
+    <div class="nav-item" onclick="show('history',this)">Past runs</div>
+  </div>
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div id="view-dashboard">
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Providers active</div><div class="metric-value" id="m-active">—</div></div>
+        <div class="metric"><div class="metric-label">Jobs today</div><div class="metric-value" id="m-jobs">—</div></div>
+        <div class="metric"><div class="metric-label">Floor quota left</div><div class="metric-value" id="m-quota">—</div></div>
+        <div class="metric"><div class="metric-label">Synthesis model</div><div class="metric-value" style="font-size:14px" id="m-synth">—</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Provider status</div>
+        <table>
+          <thead><tr>
+            <th style="width:32px"></th><th>Provider</th>
+            <th style="width:80px">Tier</th><th style="width:150px">Quota</th>
+            <th style="width:70px">API key</th><th style="width:60px">Enabled</th>
+
+          </tr></thead>
+          <tbody id="provider-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- NEW JOB -->
+    <div id="view-job" class="hidden">
+      <div class="panel">
+        <div class="panel-title">Job description</div>
+        <textarea id="job-input" placeholder="Describe the goal or question. Select a provider or leave on Auto to use the floor model."></textarea>
+        <div class="controls">
+          <label>Provider</label>
+          <select id="provider-select"><option value="">Auto (floor model)</option><option value="__apex__">&#9654; Auto (APEX routing)</option></select>
+          <button class="run-btn" id="run-btn" onclick="runJob()">Run job</button>
+        </div>
+      </div>
+      <div class="panel hidden" id="result-panel">
+        <div class="panel-title" id="result-title">Output</div>
+        <div class="outbox" id="result-output"></div>
+        <div class="notice" id="result-meta"></div>
+      </div>
+    </div>
+
+    <!-- API KEYS -->
+    <div id="view-keys" class="hidden">
+      <div class="panel">
+        <div class="panel-title">API keys — saved to config.yaml on your machine</div>
+        <table>
+          <thead><tr>
+            <th style="width:32px"></th><th>Provider</th>
+            <th style="width:70px">Tier</th><th style="width:90px">Status</th>
+            <th>Key</th>
+          </tr></thead>
+          <tbody id="keys-tbody"></tbody>
+        </table>
+        <div class="notice">Keys are written directly to config.yaml. Restart the server after bulk changes.</div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div id="view-history" class="hidden">
+      <div class="panel">
+        <div class="panel-title">Past runs</div>
+        <table>
+          <thead><tr>
+            <th style="width:130px">Time</th><th>Goal</th>
+            <th style="width:120px">Provider</th><th style="width:60px">Tokens</th>
+            <th style="width:70px">Result</th>
+          </tr></thead>
+          <tbody id="history-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const ICONS={gemini_25_flash:'G5',gemini_25_pro:'Gp',claude:'An',gpt4o:'Oa',groq:'Gk',cerebras:'Cb',sambanova:'Sn',deepseek:'Ds',openrouter:'Or',ollama_local:'Ol'};
+const COLORS={gemini_25_flash:['#E1F5EE','#0F6E56'],gemini_25_pro:['#EEEDFE','#534AB7'],claude:['#EEEDFE','#3C3489'],gpt4o:['#E6F1FB','#185FA5'],groq:['#EAF3DE','#3B6D11'],cerebras:['#FAEEDA','#854F0B'],sambanova:['#FAECE7','#993C1D'],deepseek:['#EAF3DE','#3B6D11'],openrouter:['#FAEEDA','#854F0B'],ollama_local:['#F1EFE8','#5F5E5A']};
+
+function icon(key){
+  const [bg,fg]=COLORS[key]||['#eee','#666'];
+  return `<span class="icon" style="background:${bg};color:${fg}">${ICONS[key]||key.slice(0,2).toUpperCase()}</span>`;
+}
+
+async function loadDashboard(){
+  const r=await fetch('/api/dashboard');
+  const d=await r.json();
+  const m=d.metrics;
+  document.getElementById('m-active').textContent=`${m.active_providers} / ${m.total_providers}`;
+  document.getElementById('m-active').className='metric-value '+(m.active_providers>0?'ok':'err');
+  document.getElementById('m-jobs').textContent=m.jobs_today;
+  const qpct=m.floor_quota_total?Math.round(m.floor_quota_left/m.floor_quota_total*100):0;
+  document.getElementById('m-quota').textContent=m.floor_quota_left+' left';
+  document.getElementById('m-quota').className='metric-value '+(qpct>20?'ok':'warn');
+  document.getElementById('m-synth').textContent=m.synthesis_provider;
+  const active=d.providers.filter(p=>p.available).length;
+  document.getElementById('status-dot').className='dot '+(active>0?'on':'off');
+  document.getElementById('status-text').textContent=`${active} providers active`;
+  document.getElementById('provider-tbody').innerHTML=d.providers.map(p=>`
+    <tr>
+      <td>${icon(p.key)}</td>
+      <td><div>${p.name}</div><div style="font-size:11px;color:#aaa">${p.model_id}</div></td>
+      <td><span class="pill ${p.tier}">${p.tier}</span></td>
+      <td style="font-size:12px;color:#666">${p.quota}</td>
+      <td style="font-size:12px;color:${p.key_set?'#0F6E56':p.no_key_needed?'#888':'#BA7517'}">${p.key_set?'&#9679; set':p.no_key_needed?'&#9675; local':'&#9675; not set'}</td>
+      <td>
+        <label class="toggle-switch" title="${p.enabled?'Click to disable':'Click to enable'}">
+          <input type="checkbox" ${p.enabled?'checked':''} onchange="toggleProvider('${p.key}',this.checked)">
+          <div class="toggle-track"></div>
+        </label>
+      </td>
+
+    </tr>`).join('');
+  const sel=document.getElementById('provider-select');
+  if(sel){
+    const cur=sel.value;
+    sel.innerHTML='<option value="">Auto (floor model)</option><option value="__apex__">&#9654; Auto (APEX routing)</option>';
+    d.providers.filter(p=>p.available).forEach(p=>{
+      const o=document.createElement('option');
+      o.value=p.key;o.textContent=`${p.name} (${p.model_id})`;
+      sel.appendChild(o);
+    });
+    if(cur)sel.value=cur;
+  }
+}
+
+async function loadKeys(){
+  const r=await fetch('/api/dashboard');
+  const d=await r.json();
+  document.getElementById('keys-tbody').innerHTML=d.providers.map(p=>{
+    const hasKey=p.key_set;
+    const noKeyNeeded=p.no_key_needed;
+    let statusHtml;
+    if(noKeyNeeded){
+      statusHtml=p.available
+        ?`<span style="color:#0F6E56;font-size:12px">&#9679; local</span><br><span class="pill floor" style="font-size:10px;margin-top:3px">${p.enabled?'enabled':'disabled'}</span>`
+        :`<span style="color:#aaa;font-size:12px">&#9675; local</span><br><span class="pill free" style="font-size:10px;margin-top:3px">disabled</span>`;
+    } else {
+      statusHtml=hasKey
+        ?`<span style="color:#0F6E56;font-size:12px">&#9679; active</span><br><span class="pill floor" style="font-size:10px;margin-top:3px">enabled</span>`
+        :`<span style="color:#BA7517;font-size:12px">&#9675; not set</span><br><span class="pill free" style="font-size:10px;margin-top:3px">no key</span>`;
+    }
+    let keyCell;
+    if(noKeyNeeded){
+      keyCell=`<div style="display:flex;align-items:center;gap:8px">
+        <select id="ollama-model-sel" style="font-size:12px;padding:4px 8px;border:0.5px solid rgba(0,0,0,0.15);border-radius:6px;background:#f5f5f3;min-width:160px">
+          <option value="">Loading models...</option>
+        </select>
+        <button class="save-btn" onclick="setOllamaModel()">Set</button>
+        <span style="font-size:11px;color:#aaa" id="ollama-current">current: ${p.model_id}</span>
+      </div>`;
+    } else {
+      keyCell=`<div class="key-wrap"><input class="key-input" type="password" id="ki-${p.key}" placeholder="${hasKey?'Key saved — paste new to replace':'Paste API key here...'}"/><button class="save-btn" onclick="saveKey('${p.key}')">Save</button></div>`;
+    }
+    return `<tr style="opacity:${p.available||noKeyNeeded?1:0.5}">
+      <td>${icon(p.key)}</td>
+      <td><div>${p.name}</div><div style="font-size:11px;color:#aaa">${p.model_id}</div></td>
+      <td><span class="pill ${p.tier}">${p.tier}</span></td>
+      <td>${statusHtml}</td>
+      <td>${keyCell}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function saveKey(key){
+  const val=document.getElementById('ki-'+key).value.trim();
+  const r=await fetch('/api/save_key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider_key:key,api_key:val})});
+  const d=await r.json();
+  if(d.ok){
+    const btn=document.querySelector(`[onclick="saveKey('${key}')"]`);
+    btn.textContent='Saved';btn.style.background='#0F6E56';
+    setTimeout(()=>{btn.textContent='Save';btn.style.background='';},2000);
+    loadKeys();loadDashboard();
+  }else{
+    alert('Error saving key: '+d.error);
+  }
+}
+
+async function toggleProvider(key,enabled){
+  await fetch('/api/toggle_provider',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider_key:key,enabled})});
+  loadDashboard();
+}
+
+async function runJob(){
+  const prompt=document.getElementById('job-input').value.trim();
+  if(!prompt)return;
+  const providerKey=document.getElementById('provider-select').value;
+  const isApex=providerKey==='__apex__';
+  const btn=document.getElementById('run-btn');
+  btn.disabled=true;btn.textContent=isApex?'Planning...':'Running...';
+  document.getElementById('result-panel').classList.remove('hidden');
+  document.getElementById('result-output').textContent=isApex?'Planning task DAG...':'Sending request...';
+  document.getElementById('result-output').style.color='#444';
+  document.getElementById('result-meta').textContent='';
+  document.getElementById('result-title').textContent=isApex?'APEX output':'Output';
+
+  let r,d;
+  if(isApex){
+    r=await fetch('/api/run_job_dag',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+    d=await r.json();
+    btn.disabled=false;btn.textContent='Run job';
+    if(d.ok){
+      const tasks=d.dag.tasks;
+      const synth=tasks.find(t=>t.id==='SYNTH');
+      const box=document.getElementById('result-output');
+      box.innerHTML='';
+
+      // Final answer at top
+      if(synth&&synth.output){
+        const ans=document.createElement('div');
+        ans.style.cssText='font-size:14px;color:#1a1a1a;line-height:1.7;white-space:pre-wrap;margin-bottom:1rem;padding-bottom:1rem;border-bottom:0.5px solid rgba(0,0,0,0.1)';
+        ans.textContent=synth.output;
+        box.appendChild(ans);
+      }
+
+      // Task breakdown
+      tasks.forEach(t=>{
+        const col=t.status==='done'?'#0F6E56':t.status==='error'?'#A32D2D':'#aaa';
+        const row=document.createElement('div');
+        row.style.cssText='margin-bottom:6px;padding:7px 10px;background:#f5f5f3;border-radius:6px';
+        const meta=document.createElement('div');
+        meta.style.cssText='font-size:11px;color:#aaa;margin-bottom:3px';
+        meta.textContent=t.id+' / diff '+t.difficulty+' / '+(t.provider||'none')+' / '+t.tokens+' tokens';
+        const desc=document.createElement('div');
+        desc.style.cssText='font-size:12px;color:'+col;
+        desc.textContent=(t.status==='done'?'[ok] ':t.status==='error'?'[err] ':'[..] ')+t.description;
+        row.appendChild(meta);
+        row.appendChild(desc);
+        box.appendChild(row);
+      });
+      document.getElementById('result-meta').textContent=tasks.length+' tasks / '+d.total_tokens+' tokens / '+d.providers.join(', ');
+    }else{
+      document.getElementById('result-title').textContent='Error';
+      document.getElementById('result-output').textContent=d.error||'Unknown error';
+      document.getElementById('result-output').style.color='#A32D2D';
+    }
+  }else{
+    const body={prompt};
+    if(providerKey)body.provider_key=providerKey;
+    r=await fetch('/api/run_job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    d=await r.json();
+    btn.disabled=false;btn.textContent='Run job';
+    if(d.ok){
+      document.getElementById('result-title').textContent='Output';
+      document.getElementById('result-output').textContent=d.output;
+      document.getElementById('result-meta').textContent=`${d.provider} · ${d.model} · ${d.tokens} tokens`;
+    }else{
+      document.getElementById('result-title').textContent='Error';
+      document.getElementById('result-output').textContent=d.error||'Unknown error';
+      document.getElementById('result-output').style.color='#A32D2D';
+    }
+  }
+  loadHistory();
+}
+
+async function loadHistory(){
+  const r=await fetch('/api/history');
+  const d=await r.json();
+  document.getElementById('history-tbody').innerHTML=d.history.length
+    ?d.history.map(h=>`<tr>
+      <td style="font-size:12px;color:#666;white-space:nowrap">${h.timestamp}</td>
+      <td class="trunc">${h.goal}</td>
+      <td style="font-size:12px">${h.provider}</td>
+      <td style="font-size:12px">${h.tokens}</td>
+      <td><span class="spill ${h.status}">${h.status}</span></td>
+    </tr>`).join('')
+    :'<tr><td colspan="5" style="color:#aaa;font-size:12px;padding:1rem 0">No runs yet this session.</td></tr>';
+}
+
+function show(view,el){
+  document.querySelectorAll('[id^="view-"]').forEach(v=>v.classList.add('hidden'));
+  document.getElementById('view-'+view).classList.remove('hidden');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  if(view==='dashboard')loadDashboard();
+  if(view==='keys'){loadKeys();setTimeout(loadOllamaModels,300);}
+  if(view==='history')loadHistory();
+}
+
+loadDashboard();
+setInterval(loadDashboard,15000);
+
+async function loadOllamaModels(){
+  const sel=document.getElementById('ollama-model-sel');
+  if(!sel)return;
+  const r=await fetch('/api/ollama_models');
+  const d=await r.json();
+  if(d.ok && d.models.length){
+    sel.innerHTML=d.models.map(m=>`<option value="${m}">${m}</option>`).join('');
+  } else {
+    sel.innerHTML='<option value="">Ollama not running or no models</option>';
+  }
+}
+
+async function setOllamaModel(){
+  const sel=document.getElementById('ollama-model-sel');
+  if(!sel||!sel.value)return;
+  const r=await fetch('/api/set_ollama_model',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:sel.value})});
+  const d=await r.json();
+  if(d.ok){
+    const cur=document.getElementById('ollama-current');
+    if(cur)cur.textContent='current: '+sel.value;
+    const btn=document.querySelector('[onclick="setOllamaModel()"]');
+    if(btn){btn.textContent='Saved';btn.style.background='#0F6E56';setTimeout(()=>{btn.textContent='Set';btn.style.background='';},2000);}
+    loadDashboard();
+  }
+}
+</script>
+</body>
+</html>
