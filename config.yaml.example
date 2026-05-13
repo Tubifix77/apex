@@ -1,0 +1,144 @@
+apex:
+  floor_provider: gemini_25_flash
+  min_capability_for_synthesis: 8
+  synthesis_provider: claude
+
+# =============================================================
+# SETUP: Copy this file to config.yaml and add your API keys.
+#   cp config.yaml.example config.yaml
+# config.yaml is gitignored — your keys will never be committed.
+#
+# Free API keys (no credit card required):
+#   Gemini:   https://aistudio.google.com/apikey
+#   Groq:     https://console.groq.com
+#   Cerebras: https://cloud.cerebras.ai
+# =============================================================
+
+providers:
+
+  gemini_25_flash:
+    api_key: ''
+    api_key_env: GEMINI_API_KEY
+    capability_score: 7
+    display_name: Gemini 2.5 Flash
+    enabled: false
+    endpoint: https://generativelanguage.googleapis.com/v1beta
+    is_floor: true
+    model_id: gemini-2.5-flash
+    quota:
+      reset_utc: '00:00'
+      rpd_limit: 1500
+      rpm_limit: 500
+      tpm_limit: 1000000
+      type: daily
+    verified_date: '2026-05-13'
+
+  claude:
+    api_key: ''
+    api_key_env: ANTHROPIC_API_KEY
+    capability_score: 9
+    display_name: Claude Sonnet 4.5
+    enabled: false
+    endpoint: https://api.anthropic.com/v1
+    is_floor: false
+    model_id: claude-sonnet-4-5
+    quota:
+      credits_remaining: null
+      type: credits
+    verified_date: '2026-05-13'
+
+  gpt4o:
+    api_key: ''
+    api_key_env: OPENAI_API_KEY
+    capability_score: 9
+    display_name: GPT-4o
+    enabled: false
+    endpoint: https://api.openai.com/v1
+    is_floor: false
+    model_id: gpt-4o
+    quota:
+      credits_remaining: null
+      type: credits
+    verified_date: '2026-05-13'
+
+  groq:
+    api_key: ''
+    api_key_env: GROQ_API_KEY
+    capability_score: 7
+    display_name: "Groq - Llama 3.3 70B"
+    enabled: false
+    endpoint: https://api.groq.com/openai/v1
+    is_floor: false
+    model_id: llama-3.3-70b-versatile
+    notes: Fastest free inference. 100K tokens/day.
+    quota:
+      reset_utc: '00:00'
+      rpd_limit: 1000
+      rpm_limit: null
+      tpm_limit: 6000
+      type: daily
+    verified_date: '2026-05-13'
+
+  cerebras:
+    api_key: ''
+    api_key_env: CEREBRAS_API_KEY
+    capability_score: 6
+    display_name: "Cerebras - Llama 3.1 8B"
+    enabled: false
+    endpoint: https://api.cerebras.ai/v1
+    is_floor: false
+    model_id: llama3.1-8b
+    notes: Free tier. Also has gpt-oss-120b.
+    quota:
+      reset_utc: '00:00'
+      rpd_limit: 1700
+      rpm_limit: 30
+      tpm_limit: 60000
+      type: daily
+    verified_date: '2026-05-13'
+
+  deepseek:
+    api_key: ''
+    api_key_env: DEEPSEEK_API_KEY
+    capability_score: 8
+    display_name: DeepSeek R1
+    enabled: false
+    endpoint: https://api.deepseek.com/v1
+    is_floor: false
+    model_id: deepseek-reasoner
+    notes: 10M free tokens on signup. OpenAI-compatible.
+    quota:
+      credits_remaining: null
+      type: credits
+    verified_date: '2026-05-13'
+
+  openrouter:
+    api_key: ''
+    api_key_env: OPENROUTER_API_KEY
+    capability_score: 6
+    display_name: OpenRouter (free models)
+    enabled: false
+    endpoint: https://openrouter.ai/api/v1
+    is_floor: false
+    model_id: meta-llama/llama-3.3-70b-instruct:free
+    notes: Use :free suffix models. Check openrouter.ai/models?q=free for current list.
+    quota:
+      reset_utc: '00:00'
+      rpd_limit: 200
+      rpm_limit: 20
+      type: daily
+    verified_date: '2026-05-13'
+
+  ollama_local:
+    api_key: null
+    api_key_env: null
+    capability_score: 5
+    display_name: Ollama (local)
+    enabled: false
+    endpoint: http://localhost:11434/v1
+    is_floor: false
+    model_id: gemma3:12b
+    notes: Requires Ollama at localhost:11434. Change model_id to any installed model.
+    quota:
+      type: unlimited
+    verified_date: '2026-05-13'
