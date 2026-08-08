@@ -12,3 +12,4 @@ __pycache__/
 # API keys are in config.yaml — git will track the file but keys should be blanked
 # Run: python -c "import yaml; ..." to strip keys before committing
 # Or just be careful — config.yaml has empty api_key: '' by default
+.karp-inspector/
